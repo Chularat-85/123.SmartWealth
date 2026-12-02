@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartWealth AI - ระบบจัดการการเงินอัจฉริยะ</title>
+    <!-- โหลด Tailwind CSS สำหรับตกแต่ง UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Lucide Icons สำหรับไอคอนที่ทันสมัย -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- โหลดฟอนต์ Prompt และ Inter จาก Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* ซ่อน Scrollbar แต่ยังเลื่อนได้ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- แถบนำทางด้านบน (Navbar) -->
+    <nav class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">SmartWealth</span>
+                        <span class="ml-1.5 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">AI Powered</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="resetDemoData()" class="text-xs sm:text-sm text-slate-500 hover:text-slate-800 px-3 py-2 rounded-xl hover:bg-slate-100 transition flex items-center gap-1.5" title="รีเซ็ตข้อมูลตัวอย่าง">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">รีเซ็ตข้อมูล</span>
+                    </button>
+                    <button onclick="openModal('txModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-md shadow-indigo-200 transition flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>เพิ่มรายการ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- กล่องแจ้งเตือนแบบกำหนดเอง (แทน alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- เนื้อหาหลัก (Main Container) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- ส่วนนวัตกรรมที่ 1: AI Magic Input & Smart Assistant -->
+        <section class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-xl relative overflow-hidden">
+            <!-- เอฟเฟกต์แสงพื้นหลัง -->
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-violet-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-medium">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>นวัตกรรมบันทึกบัญชีด้วยภาษาธรรมชาติ (AI Magic Entry)</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold leading-snug">พิมพ์บอก AI เหมือนคุยกับเพื่อน ระบบจะแยกประเภทและคำนวณให้ทันที</h1>
+                    <p class="text-slate-300 text-xs sm:text-sm">ลองพิมพ์เช่น: <span class="text-indigo-300 underline decoration-indigo-500/50 cursor-pointer" onclick="fillPrompt('กินชาบูกับเพื่อน 650 บาท')">"กินชาบูกับเพื่อน 650 บาท"</span> หรือ <span class="text-emerald-300 underline decoration-emerald-500/50 cursor-pointer" onclick="fillPrompt('เงินเดือนออก 35000')">"เงินเดือนออก 35000"</span></p>
+                    
+                    <form id="aiMagicForm" onsubmit="handleAiMagicSubmit(event)" class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <input type="text" id="aiPromptInput" placeholder="พิมพ์รายการรับ-จ่ายของคุณที่นี่..." required
+                                class="w-full bg-white/10 border border-white/20 text-white placeholder-slate-400 rounded-2xl px-4 py-3.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white/15 transition">
+                            <i data-lucide="wand-2" class="w-4 h-4 text-indigo-300 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        </div>
+                        <button type="submit" id="aiSubmitBtn" class="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white font-medium px-6 py-3.5 rounded-2xl shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2 text-sm whitespace-nowrap">
+                            <span>ให้ AI บันทึก</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- กล่องวิเคราะห์สุขภาพการเงินจาก AI -->
+                <div class="lg:col-span-5 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                                <i data-lucide="bot" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-white">AI Financial Coach</h3>
+                                <p class="text-[11px] text-slate-300">วิเคราะห์พฤติกรรมแบบเรียลไทม์</p>
+                            </div>
+                        </div>
+                        <button onclick="generateAiAdvice()" id="refreshAdviceBtn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="ขอคำแนะนำเชิงลึกจาก AI">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="aiAdviceBox" class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/40 rounded-xl p-3.5 border border-white/5 min-h-[76px] flex items-center">
+                        กำลังวิเคราะห์ข้อมูลการเงินของคุณ...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ส่วนสรุปยอดเงินหลัก 3 การ์ด (KPI Cards) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <!-- ยอดเงินคงเหลือสุทธิ -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">ยอดเงินคงเหลือสุทธิ</span>
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="landmark" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div id="totalBalanceEl" class="text-2xl sm:text-3xl font-bold text-slate-900">฿0</div>
+                <p class="text-xs text-slate-400 mt-1.5 flex items-center gap-1">
+                    <span id="savingsRateBadge" class="text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded-md">0%</span>
+                    <span>อัตราการออมเดือนนี้</span>
+                </p>
+            </div>
+
+            <!-- รายรับทั้งหมด -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">รายรับรวม</span>
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div id="totalIncomeEl" class="text-2xl sm:text-3xl font-bold text-emerald-600">+฿0</div>
+                <p class="text-xs text-slate-400 mt-1.5">รายรับจากทุกช่องทางในระบบ</p>
+            </div>
+
+            <!-- รายจ่ายทั้งหมด -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">รายจ่ายรวม</span>
+                    <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <i data-lucide="trending-down" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div id="totalExpenseEl" class="text-2xl sm:text-3xl font-bold text-rose-600">-฿0</div>
+                <p class="text-xs text-slate-400 mt-1.5">ค่าใช้จ่ายจำเป็นและตามใจ</p>
+            </div>
+        </section>
+
+        <!-- ส่วนนวัตกรรมที่ 2: กฎการจัดสรรเงิน 50 / 30 / 20 อัตโนมัติ และ เป้าหมายการออม -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- กราฟและตัวชี้วัดกฎ 50/30/20 -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-5 h-5 text-indigo-600"></i>
+                            <span>นวัตกรรมจัดสรรเงินอัจฉริยะ (กฎ 50/30/20)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">เปรียบเทียบสัดส่วนการใช้เงินจริงของคุณกับเกณฑ์มาตรฐานระดับโลก</p>
+                    </div>
+                    <span class="text-xs font-medium px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 self-start sm:self-auto">อัปเดตอัตโนมัติ</span>
+                </div>
+
+                <!-- แถบวัดสัดส่วน 3 หมวดหมู่ -->
+                <div class="space-y-4 pt-1">
+                    <!-- 50% ค่าใช้จ่ายจำเป็น (Needs) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs sm:text-sm">
+                            <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                ค่าใช้จ่ายจำเป็น (Needs) <span class="text-slate-400 font-normal">เป้าหมาย ≤ 50%</span>
+                            </span>
+                            <span id="needsStatText" class="font-semibold text-slate-800">฿0 (0%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="needsBar" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 30% ค่าใช้จ่ายเพื่อความสุข (Wants) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs sm:text-sm">
+                            <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                ความสุขและไลฟ์สไตล์ (Wants) <span class="text-slate-400 font-normal">เป้าหมาย ≤ 30%</span>
+                            </span>
+                            <span id="wantsStatText" class="font-semibold text-slate-800">฿0 (0%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="wantsBar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 20% เงินออมและการลงทุน (Savings) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs sm:text-sm">
+                            <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                เงินออมและการลงทุน (Savings) <span class="text-slate-400 font-normal">เป้าหมาย ≥ 20%</span>
+                            </span>
+                            <span id="savingsStatText" class="font-semibold text-slate-800">฿0 (0%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="savingsBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สรุปคำแนะนำสัดส่วน -->
+                <div id="bucketInsightBox" class="bg-slate-50 border border-slate-200/70 rounded-2xl p-3.5 text-xs text-slate-600 flex items-start gap-2.5">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-500 shrink-0 mt-0.5"></i>
+                    <span id="bucketInsightText">เพิ่มรายการรายรับและรายจ่ายเพื่อดูการวิเคราะห์สัดส่วน 50/30/20</span>
+                </div>
+            </div>
+
+            <!-- ระบบกระปุกเป้าหมายอัจฉริยะ (Smart Savings Jars) -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="target" class="w-5 h-5 text-violet-600"></i>
+                            <span>กระปุกเป้าหมาย (Smart Jars)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">แบ่งเงินออมตามความฝัน กดเติมเงินได้ทันที</p>
+                    </div>
+                    <button onclick="openModal('goalModal')" class="text-xs font-medium text-violet-600 hover:bg-violet-50 px-3 py-1.5 rounded-xl border border-violet-200 transition">
+                        + สร้างเป้าหมาย
+                    </button>
+                </div>
+
+                <div id="goalsListEl" class="space-y-3 max-h-[260px] overflow-y-auto no-scrollbar pr-1">
+                    <!-- รายการเป้าหมายจะถูกสร้างด้วย JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ส่วนนวัตกรรมที่ 3: จำลองความมั่งคั่งในอนาคต (Wealth Time Machine) และ ประวัติรายการ -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- เครื่องจำลองความมั่งคั่งในอนาคต -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="rocket" class="w-5 h-5 text-indigo-600"></i>
+                        <span>Wealth Time Machine</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">จำลองเงินออมในอนาคตด้วยพลังของดอกเบี้ยทบต้น</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-600">ออมเพิ่มเดือนละ</span>
+                            <span id="simMonthlyLabel" class="text-indigo-600 font-bold">฿5,000</span>
+                        </div>
+                        <input type="range" id="simMonthlySlider" min="500" max="50000" step="500" value="5000" oninput="updateSimulator()"
+                            class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-600">ระยะเวลา (ปี)</span>
+                            <span id="simYearsLabel" class="text-indigo-600 font-bold">10 ปี</span>
+                        </div>
+                        <input type="range" id="simYearsSlider" min="1" max="30" step="1" value="10" oninput="updateSimulator()"
+                            class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-600">ผลตอบแทนคาดหวังต่อปี</span>
+                            <span id="simRateLabel" class="text-indigo-600 font-bold">7% (กองทุนรวม/หุ้น)</span>
+                        </div>
+                        <input type="range" id="simRateSlider" min="1" max="15" step="0.5" value="7" oninput="updateSimulator()"
+                            class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-indigo-50 to-violet-50 border border-indigo-100 rounded-2xl p-4 text-center space-y-1">
+                    <span class="text-xs text-slate-500">มูลค่าเงินในอีก <span id="simResultYears">10</span> ปีข้างหน้า</span>
+                    <div id="simFutureValue" class="text-2xl sm:text-3xl font-extrabold text-indigo-700">฿865,424</div>
+                    <p class="text-[11px] text-slate-500">เงินต้นรวม <span id="simPrincipalValue" class="font-semibold text-slate-700">฿600,000</span> • กำไรทบต้น <span id="simInterestValue" class="font-semibold text-emerald-600">+฿265,424</span></p>
+                </div>
+            </div>
+
+            <!-- ประวัติรายการรับ-จ่ายล่าสุด -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-5 h-5 text-slate-700"></i>
+                            <span>รายการเคลื่อนไหวล่าสุด</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">จัดการและตรวจสอบประวัติการเงินทั้งหมดของคุณ</p>
+                    </div>
+                    <!-- ตัวกรองรายการ -->
+                    <div class="flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto text-xs font-medium">
+                        <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">ทั้งหมด</button>
+                        <button onclick="setFilter('income')" id="filter-income" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">รายรับ</button>
+                        <button onclick="setFilter('expense')" id="filter-expense" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">รายจ่าย</button>
+                    </div>
+                </div>
+
+                <div id="transactionListEl" class="divide-y divide-slate-100 max-h-[340px] overflow-y-auto no-scrollbar">
+                    <!-- รายการธุรกรรมจะถูกแสดงที่นี่ -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: เพิ่มรายการรับ-จ่ายด้วยตนเอง -->
+    <div id="txModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">บันทึกรายการใหม่</h3>
+                <button onclick="closeModal('txModal')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleManualTxSubmit(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="txType" value="expense" checked class="peer sr-only" onchange="toggleBucketField()">
+                        <div class="text-center py-2 text-sm font-medium rounded-xl text-slate-600 peer-checked:bg-white peer-checked:text-rose-600 peer-checked:shadow-sm transition">รายจ่าย</div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="txType" value="income" class="peer sr-only" onchange="toggleBucketField()">
+                        <div class="text-center py-2 text-sm font-medium rounded-xl text-slate-600 peer-checked:bg-white peer-checked:text-emerald-600 peer-checked:shadow-sm transition">รายรับ</div>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อรายการ</label>
+                    <input type="text" id="txTitle" required placeholder="เช่น ค่ากาแฟ, เงินเดือน, ค่าเช่าห้อง"
+                        class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+                    <input type="number" id="txAmount" required min="1" step="any" placeholder="0.00"
+                        class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div id="bucketFieldWrapper">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">หมวดหมู่ตามกฎ 50/30/20</label>
+                    <select id="txBucket" class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        <option value="needs">ค่าใช้จ่ายจำเป็น (50% - อาหาร, ที่พัก, เดินทาง)</option>
+                        <option value="wants">ความสุข/ไลฟ์สไตล์ (30% - ช้อปปิ้ง, ท่องเที่ยว, กาแฟ)</option>
+                        <option value="savings">เงินออม/ลงทุน (20% - กองทุน, เงินเก็บ)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-2xl shadow-md shadow-indigo-200 transition">
+                    บันทึกรายการ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: สร้างเป้าหมายการออมใหม่ -->
+    <div id="goalModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">สร้างกระปุกเป้าหมายใหม่</h3>
+                <button onclick="closeModal('goalModal')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddGoal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อเป้าหมาย</label>
+                    <input type="text" id="goalName" required placeholder="เช่น กองทุนฉุกเฉิน, ทริปญี่ปุ่น, ซื้อ MacBook"
+                        class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงินเป้าหมาย (บาท)</label>
+                    <input type="number" id="goalTarget" required min="100" placeholder="50000"
+                        class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">เงินตั้งต้นที่มีแล้ว (บาท)</label>
+                    <input type="number" id="goalCurrent" min="0" value="0"
+                        class="w-full border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500">
+                </div>
+                <button type="submit" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-medium py-3 rounded-2xl shadow-md shadow-violet-200 transition">
+                    สร้างกระปุกออมเงิน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. การจัดการสถานะข้อมูล (State Management)
+        // ==========================================
+        const STORAGE_KEY_TX = 'smartwealth_transactions_v1';
+        const STORAGE_KEY_GOALS = 'smartwealth_goals_v1';
+
+        // ข้อมูลตัวอย่างเริ่มต้น เพื่อให้ผู้ใช้เห็นภาพการทำงานทันที
+        const defaultTransactions = [
+            { id: 1, title: 'เงินเดือนประจำเดือน', amount: 45000, type: 'income', bucket: 'income', date: 'วันนี้, 09:00' },
+            { id: 2, title: 'ค่าเช่าคอนโดและค่าน้ำไฟ', amount: 12500, type: 'expense', bucket: 'needs', date: 'วันนี้, 10:15' },
+            { id: 3, title: 'ซื้อกองทุนดัชนี S&P500', amount: 9000, type: 'expense', bucket: 'savings', date: 'เมื่อวาน' },
+            { id: 4, title: 'ค่าอาหารกลางวันและซูเปอร์มาร์เก็ต', amount: 3200, type: 'expense', bucket: 'needs', date: 'เมื่อวาน' },
+            { id: 5, title: 'ดูหนังและทานบุฟเฟต์กับเพื่อน', amount: 1850, type: 'expense', bucket: 'wants', date: '2 วันที่แล้ว' }
+        ];
+
+        const defaultGoals = [
+            { id: 101, name: 'เงินสำรองฉุกเฉิน 6 เดือน', target: 150000, current: 95000, icon: 'shield-check', color: 'emerald' },
+            { id: 102, name: 'ทริปเที่ยวญี่ปุ่นปลายปี', target: 60000, current: 24000, icon: 'plane', color: 'violet' }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY_TX)) || [...defaultTransactions];
+        let goals = JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS)) || [...defaultGoals];
+        let currentFilter = 'all';
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+            localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(goals));
+        }
+
+        function resetDemoData() {
+            transactions = [...defaultTransactions];
+            goals = [...defaultGoals];
+            saveData();
+            renderAll();
+            generateAiAdvice();
+            showToast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว', 'info');
+        }
+
+        // ==========================================
+        // 2. นวัตกรรม AI Magic Entry & Gemini API Integration
+        // ==========================================
+        const apiKey = ""; // ระบบจะเติมให้โดยอัตโนมัติในขณะรันไทม์
+
+        // ฟังก์ชันช่วยเรียก Gemini API พร้อมระบบ Retry (Exponential Backoff)
+        async function callGeminiAPI(payload, retries = 3, delay = 1000) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // ระบบสำรอง (Local NLP Fallback) กรณีออฟไลน์หรือ API ไม่ตอบสนอง
+        function parsePromptLocally(text) {
+            const numMatch = text.match(/(\d+(?:,\d+)*(?:\.\d+)?)/);
+            const amount = numMatch ? parseFloat(numMatch[1].replace(/,/g, '')) : 0;
+            const cleanTitle = text.replace(/(\d+(?:,\d+)*(?:\.\d+)?)/g, '').replace(/(บาท|฿)/g, '').trim() || 'รายการทั่วไป';
+
+            const incomeKeywords = ['เงินเดือน', 'รายรับ', 'โบนัส', 'ขายของ', 'ได้เงิน', 'ปันผล', 'กำไร', 'ค่าจ้าง', 'ทิป'];
+            const savingsKeywords = ['ออม', 'เก็บเงิน', 'กองทุน', 'หุ้น', 'ลงทุน', 'ฝากเงิน', 'ทองคำ', 'คริปโต'];
+            const needsKeywords = ['ข้าว', 'อาหาร', 'ค่าเช่า', 'ค่าน้ำ', 'ค่าไฟ', 'เน็ต', 'น้ำมัน', 'รถไฟฟ้า', 'เดินทาง', 'ยา', 'หมอ', 'ประกัน'];
+
+            const isIncome = incomeKeywords.some(kw => text.includes(kw));
+            if (isIncome) {
+                return { title: cleanTitle, amount, type: 'income', bucket: 'income' };
+            }
+
+            let bucket = 'wants'; // ค่าเริ่มต้นเป็นความสุข/ไลฟ์สไตล์
+            if (savingsKeywords.some(kw => text.includes(kw))) bucket = 'savings';
+            else if (needsKeywords.some(kw => text.includes(kw))) bucket = 'needs';
+
+            return { title: cleanTitle, amount, type: 'expense', bucket };
+        }
+
+        // ประมวลผลข้อความจาก AI Magic Input
+        async function handleAiMagicSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('aiPromptInput');
+            const btnEl = document.getElementById('aiSubmitBtn');
+            const promptText = inputEl.value.trim();
+            if (!promptText) return;
+
+            // แสดงสถานะกำลังประมวลผล
+            const originalBtnHtml = btnEl.innerHTML;
+            btnEl.disabled = true;
+            btnEl.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังวิเคราะห์...</span>`;
+            lucide.createIcons();
+
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: `วิเคราะห์ข้อความธุรกรรมการเงินภาษาไทยนี้: "${promptText}"` }] }],
+                    systemInstruction: {
+                        parts: [{
+                            text: `คุณคือผู้ช่วยแยกประเภทบัญชีอัจฉริยะ ให้สกัดข้อมูลจากข้อความผู้ใช้เป็น JSON:
+                            - title: ชื่อรายการที่กระชับเข้าใจง่าย
+                            - amount: จำนวนเงิน (ตัวเลขเท่านั้น หากไม่ระบุให้ใส่ 0)
+                            - type: "income" (รายรับ) หรือ "expense" (รายจ่าย/เงินออม)
+                            - bucket: หาก type เป็น "income" ให้ใส่ "income" แต่หากเป็น "expense" ให้จัดหมวดตามกฎ 50/30/20 คือ "needs" (ค่าใช้จ่ายจำเป็น เช่น อาหารพื้นฐาน ที่พัก เดินทาง สุขภาพ), "wants" (ความสุข/ฟุ่มเฟือย เช่น กาแฟ ชาบู ช้อปปิ้ง ท่องเที่ยว), หรือ "savings" (เงินออม/ลงทุน)`
+                        }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                title: { type: "STRING" },
+                                amount: { type: "NUMBER" },
+                                type: { type: "STRING", enum: ["income", "expense"] },
+                                bucket: { type: "STRING", enum: ["income", "needs", "wants", "savings"] }
+                            },
+                            required: ["title", "amount", "type", "bucket"]
+                        }
+                    }
+                };
+
+                const result = await callGeminiAPI(payload);
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                let parsed = jsonText ? JSON.parse(jsonText) : parsePromptLocally(promptText);
+
+                if (!parsed.amount || parsed.amount <= 0) {
+                    showToast('กรุณาระบุจำนวนเงินในข้อความด้วย เช่น "ค่ากาแฟ 65 บาท"', 'error');
+                } else {
+                    addTransaction(parsed.title, parsed.amount, parsed.type, parsed.bucket);
+                    inputEl.value = '';
+                    showToast(`AI บันทึก "${parsed.title}" (฿${parsed.amount.toLocaleString()}) เรียบร้อย!`, 'success');
+                }
+            } catch (error) {
+                // หากเรียก API ไม่สำเร็จ ให้ใช้ระบบวิเคราะห์ในเครื่องทันที
+                const fallbackParsed = parsePromptLocally(promptText);
+                if (fallbackParsed.amount > 0) {
+                    addTransaction(fallbackParsed.title, fallbackParsed.amount, fallbackParsed.type, fallbackParsed.bucket);
+                    inputEl.value = '';
+                    showToast(`บันทึก "${fallbackParsed.title}" (฿${fallbackParsed.amount.toLocaleString()}) สำเร็จ!`, 'success');
+                } else {
+                    showToast('ไม่พบตัวเลขจำนวนเงิน กรุณาลองใหม่อีกครั้ง', 'error');
+                }
+            } finally {
+                btnEl.disabled = false;
+                btnEl.innerHTML = originalBtnHtml;
+                lucide.createIcons();
+            }
+        }
+
+        function fillPrompt(text) {
+            const input = document.getElementById('aiPromptInput');
+            input.value = text;
+            input.focus();
+        }
+
+        // ขอคำแนะนำสุขภาพการเงินเชิงลึกจาก AI
+        async function generateAiAdvice() {
+            const adviceBox = document.getElementById('aiAdviceBox');
+            const refreshBtn = document.getElementById('refreshAdviceBtn');
+            refreshBtn.classList.add('animate-spin');
+            adviceBox.innerHTML = `<span class="text-indigo-300 animate-pulse">AI กำลังวิเคราะห์กระแสเงินสดและสัดส่วน 50/30/20 ของคุณ...</span>`;
+
+            const stats = calculateStats();
+            const summaryPrompt = `ข้อมูลการเงินปัจจุบันของผู้ใช้:
+            - รายรับรวม: ${stats.income} บาท
+            - รายจ่ายรวม: ${stats.expense} บาท
+            - คงเหลือสุทธิ: ${stats.balance} บาท
+            - ค่าใช้จ่ายจำเป็น (Needs): ${stats.needs} บาท (${stats.needsPct.toFixed(1)}%)
+            - ค่าใช้จ่ายเพื่อความสุข (Wants): ${stats.wants} บาท (${stats.wantsPct.toFixed(1)}%)
+            - เงินออม/ลงทุน (Savings): ${stats.savings} บาท (${stats.savingsPct.toFixed(1)}%)
+            ช่วยวิเคราะห์สุขภาพการเงินสั้นๆ 2-3 ประโยค เป็นกันเอง ให้กำลังใจ และแนะนำจุดที่ปรับปรุงได้ทันที 1 ข้อ`;
+
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: summaryPrompt }] }],
+                    systemInstruction: {
+                        parts: [{ text: "คุณคือโค้ชการเงินส่วนบุคคลยุคใหม่ ตอบเป็นภาษาไทยที่กระชับ ทันสมัย ตรงประเด็น ไม่เกิน 250 ตัวอักษร" }]
+                    }
+                };
+                const result = await callGeminiAPI(payload);
+                const adviceText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (adviceText) {
+                    adviceBox.textContent = adviceText;
+                } else {
+                    throw new Error('Empty response');
+                }
+            } catch (e) {
+                // คำแนะนำอัจฉริยะแบบออฟไลน์ตามข้อมูลจริง
+                if (stats.income === 0) {
+                    adviceBox.textContent = "เริ่มต้นได้ยอดเยี่ยม! ลองเพิ่มรายรับประจำเดือนของคุณเพื่อให้ AI ช่วยวางแผนสัดส่วน 50/30/20 ที่เหมาะสมที่สุดให้คุณ";
+                } else if (stats.savingsPct >= 20) {
+                    adviceBox.textContent = `ยอดเยี่ยมมาก! คุณออมเงินได้ถึง ${stats.savingsPct.toFixed(0)}% ของรายรับ ซึ่งสูงกว่าเกณฑ์มาตรฐาน 20% ลองนำเงินส่วนนี้ไปต่อยอดในเป้าหมายการลงทุนระยะยาวดูนะ`;
+                } else if (stats.wantsPct > 30) {
+                    adviceBox.textContent = `ตอนนี้หมวดไลฟ์สไตล์ (Wants) อยู่ที่ ${stats.wantsPct.toFixed(0)}% เกินเกณฑ์ 30% มาเล็กน้อย ลองลดรายจ่ายจุกจิกสัปดาห์นี้เพื่อเติมเข้ากระปุกเป้าหมายกัน!`;
+                } else {
+                    adviceBox.textContent = `กระแสเงินสดของคุณสมดุลดีมาก! คุณมีเงินคงเหลือสุทธิ ฿${stats.balance.toLocaleString()} แนะนำให้แบ่งเข้ากระปุกเป้าหมายเพิ่มอีกนิดเพื่อบรรลุเป้าเร็วขึ้น`;
+                }
+            } finally {
+                refreshBtn.classList.remove('animate-spin');
+            }
+        }
+
+        // ==========================================
+        // 3. การคำนวณและแสดงผล UI (Core Logic & Rendering)
+        // ==========================================
+        function calculateStats() {
+            let income = 0, needs = 0, wants = 0, savings = 0;
+
+            transactions.forEach(tx => {
+                if (tx.type === 'income') {
+                    income += tx.amount;
+                } else {
+                    if (tx.bucket === 'needs') needs += tx.amount;
+                    else if (tx.bucket === 'wants') wants += tx.amount;
+                    else if (tx.bucket === 'savings') savings += tx.amount;
+                }
+            });
+
+            // เงินออมนับรวมทั้งรายการที่ระบุว่าออม และเงินคงเหลือสุทธิ
+            const totalOutflow = needs + wants + savings;
+            const balance = income - totalOutflow;
+            const baseIncome = income > 0 ? income : (totalOutflow > 0 ? totalOutflow : 1);
+
+            const needsPct = (needs / baseIncome) * 100;
+            const wantsPct = (wants / baseIncome) * 100;
+            const savingsPct = (savings / baseIncome) * 100;
+
+            return {
+                income,
+                expense: needs + wants, // รายจ่ายเพื่อการบริโภค
+                totalOutflow,
+                balance,
+                needs,
+                wants,
+                savings,
+                needsPct,
+                wantsPct,
+                savingsPct
+            };
+        }
+
+        function addTransaction(title, amount, type, bucket) {
+            const newTx = {
+                id: Date.now(),
+                title,
+                amount: parseFloat(amount),
+                type,
+                bucket: type === 'income' ? 'income' : bucket,
+                date: 'เมื่อสักครู่'
+            };
+            transactions.unshift(newTx);
+            saveData();
+            renderAll();
+            generateAiAdvice();
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveData();
+            renderAll();
+            showToast('ลบรายการเรียบร้อยแล้ว', 'info');
+        }
+
+        function renderAll() {
+            const stats = calculateStats();
+
+            // อัปเดตการ์ดสรุปยอดด้านบน
+            document.getElementById('totalBalanceEl').textContent = `฿${stats.balance.toLocaleString()}`;
+            document.getElementById('totalIncomeEl').textContent = `+฿${stats.income.toLocaleString()}`;
+            document.getElementById('totalExpenseEl').textContent = `-฿${stats.expense.toLocaleString()}`;
+            document.getElementById('savingsRateBadge').textContent = `${stats.savingsPct.toFixed(0)}%`;
+
+            // อัปเดตแถบกฎ 50/30/20
+            document.getElementById('needsStatText').textContent = `฿${stats.needs.toLocaleString()} (${stats.needsPct.toFixed(0)}%)`;
+            document.getElementById('needsBar').style.width = `${Math.min(stats.needsPct, 100)}%`;
+
+            document.getElementById('wantsStatText').textContent = `฿${stats.wants.toLocaleString()} (${stats.wantsPct.toFixed(0)}%)`;
+            document.getElementById('wantsBar').style.width = `${Math.min(stats.wantsPct, 100)}%`;
+
+            document.getElementById('savingsStatText').textContent = `฿${stats.savings.toLocaleString()} (${stats.savingsPct.toFixed(0)}%)`;
+            document.getElementById('savingsBar').style.width = `${Math.min(stats.savingsPct, 100)}%`;
+
+            // ข้อความวิเคราะห์สัดส่วน
+            const insightEl = document.getElementById('bucketInsightText');
+            if (stats.income > 0) {
+                if (stats.needsPct <= 50 && stats.wantsPct <= 30 && stats.savingsPct >= 20) {
+                    insightEl.innerHTML = `<strong class="text-emerald-700">สัดส่วนสมบูรณ์แบบ!</strong> คุณบริหารรายจ่ายจำเป็น ความสุข และการออมได้ตามสูตร 50/30/20 อย่างแม่นยำ`;
+                } else {
+                    let warnings = [];
+                    if (stats.needsPct > 50) warnings.push(`รายจ่ายจำเป็นเกิน 50%`);
+                    if (stats.wantsPct > 30) warnings.push(`รายจ่ายไลฟ์สไตล์เกิน 30%`);
+                    if (stats.savingsPct < 20) warnings.push(`เงินออมยังไม่ถึงเป้า 20%`);
+                    insightEl.innerHTML = `<strong class="text-amber-700">ข้อสังเกต:</strong> ${warnings.join(', ')} — ลองปรับสมดุลในรายการถัดไป`;
+                }
+            }
+
+            renderTransactions();
+            renderGoals();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['all', 'income', 'expense'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+            renderTransactions();
+        }
+
+        function renderTransactions() {
+            const listEl = document.getElementById('transactionListEl');
+            const filtered = transactions.filter(tx => {
+                if (currentFilter === 'all') return true;
+                return tx.type === currentFilter;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="py-12 text-center text-slate-400 space-y-2">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto opacity-40"></i>
+                        <p class="text-sm">ยังไม่มีรายการในหมวดหมู่นี้</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            const bucketBadges = {
+                income: { label: 'รายรับ', cls: 'bg-emerald-50 text-emerald-600 border-emerald-100', icon: 'arrow-down-left' },
+                needs: { label: 'จำเป็น 50%', cls: 'bg-blue-50 text-blue-600 border-blue-100', icon: 'home' },
+                wants: { label: 'ไลฟ์สไตล์ 30%', cls: 'bg-amber-50 text-amber-600 border-amber-100', icon: 'coffee' },
+                savings: { label: 'เงินออม 20%', cls: 'bg-violet-50 text-violet-600 border-violet-100', icon: 'piggy-bank' }
+            };
+
+            listEl.innerHTML = filtered.map(tx => {
+                const badge = bucketBadges[tx.bucket] || bucketBadges.wants;
+                const isIncome = tx.type === 'income';
+                return `
+                    <div class="py-3.5 flex items-center justify-between gap-3 group hover:bg-slate-50/80 px-2 rounded-2xl transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl ${badge.cls} border flex items-center justify-center shrink-0">
+                                <i data-lucide="${badge.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">${tx.title}</p>
+                                <div class="flex items-center gap-2 mt-0.5">
+                                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-md border ${badge.cls}">${badge.label}</span>
+                                    <span class="text-[11px] text-slate-400">${tx.date}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-sm font-bold ${isIncome ? 'text-emerald-600' : 'text-slate-800'}">
+                                ${isIncome ? '+' : '-'}฿${tx.amount.toLocaleString()}
+                            </span>
+                            <button onclick="deleteTransaction(${tx.id})" class="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition" title="ลบรายการ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 4. ระบบกระปุกเป้าหมาย (Smart Jars)
+        // ==========================================
+        function renderGoals() {
+            const container = document.getElementById('goalsListEl');
+            if (goals.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีเป้าหมาย กด "+ สร้างเป้าหมาย" เพื่อเริ่มต้น</p>`;
+                return;
+            }
+
+            container.innerHTML = goals.map(g => {
+                const pct = Math.min((g.current / g.target) * 100, 100);
+                const isDone = pct >= 100;
+                return `
+                    <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="w-8 h-8 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="${g.icon || 'target'}" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${g.name}</h4>
+                                    <p class="text-[11px] text-slate-500">฿${g.current.toLocaleString()} / ฿${g.target.toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <button onclick="depositToGoal(${g.id}, 1000)" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-white hover:bg-violet-600 hover:text-white text-violet-600 border border-violet-200 shadow-sm transition shrink-0">
+                                +฿1,000
+                            </button>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${isDone ? 'bg-emerald-500' : 'bg-violet-600'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function depositToGoal(goalId, amount) {
+            const goal = goals.find(g => g.id === goalId);
+            if (!goal) return;
+            goal.current += amount;
+            saveData();
+            renderGoals();
+            showToast(`หยอดกระปุก "${goal.name}" เพิ่ม ฿${amount.toLocaleString()} แล้ว!`, 'success');
+        }
+
+        function handleAddGoal(e) {
+            e.preventDefault();
+            const name = document.getElementById('goalName').value.trim();
+            const target = parseFloat(document.getElementById('goalTarget').value);
+            const current = parseFloat(document.getElementById('goalCurrent').value) || 0;
+
+            goals.push({
+                id: Date.now(),
+                name,
+                target,
+                current,
+                icon: 'sparkles'
+            });
+            saveData();
+            renderGoals();
+            closeModal('goalModal');
+            e.target.reset();
+            showToast(`สร้างเป้าหมาย "${name}" สำเร็จ!`, 'success');
+        }
+
+        // ==========================================
+        // 5. เครื่องจำลองความมั่งคั่ง (Wealth Time Machine)
+        // ==========================================
+        function updateSimulator() {
+            const monthly = parseFloat(document.getElementById('simMonthlySlider').value);
+            const years = parseInt(document.getElementById('simYearsSlider').value);
+            const annualRate = parseFloat(document.getElementById('simRateSlider').value);
+
+            document.getElementById('simMonthlyLabel').textContent = `฿${monthly.toLocaleString()}`;
+            document.getElementById('simYearsLabel').textContent = `${years} ปี`;
+            document.getElementById('simRateLabel').textContent = `${annualRate}% ต่อปี`;
+            document.getElementById('simResultYears').textContent = years;
+
+            // สูตรคำนวณดอกเบี้ยทบต้นรายเดือน: FV = P * [((1 + r)^n - 1) / r]
+            const r = (annualRate / 100) / 12;
+            const n = years * 12;
+            const futureValue = monthly * ((Math.pow(1 + r, n) - 1) / r);
+            const principal = monthly * n;
+            const interest = futureValue - principal;
+
+            document.getElementById('simFutureValue').textContent = `฿${Math.round(futureValue).toLocaleString()}`;
+            document.getElementById('simPrincipalValue').textContent = `฿${Math.round(principal).toLocaleString()}`;
+            document.getElementById('simInterestValue').textContent = `+฿${Math.round(interest).toLocaleString()}`;
+        }
+
+        // ==========================================
+        // 6. การจัดการ Modal และ Toast Notification
+        // ==========================================
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleBucketField() {
+            const isIncome = document.querySelector('input[name="txType"]:checked').value === 'income';
+            document.getElementById('bucketFieldWrapper').style.display = isIncome ? 'none' : 'block';
+        }
+
+        function handleManualTxSubmit(e) {
+            e.preventDefault();
+            const type = document.querySelector('input[name="txType"]:checked').value;
+            const title = document.getElementById('txTitle').value.trim();
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const bucket = document.getElementById('txBucket').value;
+
+            addTransaction(title, amount, type, bucket);
+            closeModal('txModal');
+            e.target.reset();
+            toggleBucketField();
+            showToast(`บันทึกรายการ "${title}" เรียบร้อยแล้ว`, 'success');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-950 text-white border-rose-500/40',
+                info: 'bg-indigo-950 text-white border-indigo-500/40'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `${colors[type]} border px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0 text-emerald-400"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        window.onload = function() {
+            lucide.createIcons();
+            renderAll();
+            updateSimulator();
+            generateAiAdvice();
+        };
+    </script>
+</body>
+</html>
